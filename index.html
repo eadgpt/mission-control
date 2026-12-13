@@ -4,7 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mission Control</title>
-<meta name="claude:search" content="A launcher page drawn as an airport split-flap departures board. Five apps are listed as flights out of Singapore: Changi Routes, Changi Route Pulse, OTA Atlas, China Map Trainer and Mandarin Talk. The letters flip into place, the clock runs on Singapore time, and each row opens to show what the app does and a link to its website. Has light and dark modes and a text size control.">
+<meta name="claude:search" content="A launcher page drawn as an airport split-flap departures board. Five apps are listed as flights out of Singapore: Changi Routes, Changi Route Pulse, OTA Atlas, China Map Trainer and Mandarin Talk. The letters flip into place, the clock runs on Singapore time, and the status column shows when each app was last updated. Tap a row to open the app, or the arrow beside it for details. Has light and dark modes and a text size control.">
+<meta name="theme-color" content="#f2f2f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b070e" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mission Control">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@600;700&display=swap">
 <style>
@@ -32,9 +39,10 @@ h1 span{color:var(--arc)}
 .seg button{border:0;background:none;min-height:38px;min-width:44px;padding:0 12px;border-radius:999px;cursor:pointer;font-weight:600;font-size:.9rem;color:var(--ink2)}
 .seg button[aria-pressed=true]{background:var(--arc);color:light-dark(#fff,#170d1e)}
 .seg button:disabled{opacity:.35;cursor:default}
-button:focus-visible,a:focus-visible,.row:focus-visible{outline:2px solid var(--arc);outline-offset:2px}
+button:focus-visible,a:focus-visible{outline:2px solid var(--arc);outline-offset:2px}
+.line :focus-visible{outline-offset:-2px}
 .fsv{align-self:center;font-size:.85rem;color:var(--ink2);min-width:3.2em;text-align:center}
-.board{background:var(--board);border:1px solid var(--line);border-radius:22px;padding:clamp(14px,2.5vw,26px);box-shadow:0 30px 70px -45px color-mix(in srgb,var(--arc) 70%,transparent)}
+.board{container-type:inline-size;background:var(--board);border:1px solid var(--line);border-radius:22px;padding:clamp(14px,2.5vw,26px);box-shadow:0 30px 70px -45px color-mix(in srgb,var(--arc) 70%,transparent)}
 .head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
 .dep{display:flex;align-items:center;gap:12px}
 .dep svg{width:2.4rem;height:2.4rem;color:var(--arc)}
@@ -43,12 +51,13 @@ button:focus-visible,a:focus-visible,.row:focus-visible{outline:2px solid var(--
 .clock{text-align:right}
 .clock .t{font:700 clamp(1.6rem,3.2vw,2.2rem)/1 "JetBrains Mono",monospace;color:var(--arc);font-variant-numeric:tabular-nums}
 .clock small{display:block;color:var(--ink2);font-size:.85rem}
-.cols,.row{display:grid;grid-template-columns:7.6em minmax(0,1fr) 11.4em 3.8em 11.4em;gap:10px;align-items:center}
-.cols{font-size:.8rem;font-weight:600;color:var(--ink2);padding:0 12px 8px;border-bottom:1px solid var(--line)}
+.cols,.row{display:grid;grid-template-columns:7.6rem minmax(0,1fr) 11.4rem 3.8rem 11.4rem;gap:10px;align-items:center}
+.cols{font-size:.8rem;font-weight:600;color:var(--ink2);padding:0 calc(2.75rem + 12px) 8px 12px;border-bottom:1px solid var(--line)}
 .rows{display:grid;gap:8px;margin-top:10px}
 .item{border-radius:14px;transition:background .2s}
 .item.open{background:var(--soft)}
-.row{width:100%;border:0;background:none;text-align:left;padding:10px 12px;cursor:pointer;border-radius:14px}
+.line{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 2.75rem;align-items:center;overflow:hidden;border-radius:14px}
+.row{color:inherit;text-decoration:none;padding:10px 12px;border-radius:14px}
 .row:hover{background:color-mix(in srgb,var(--arc) 7%,transparent)}
 .flaps{display:flex;gap:2px;flex-wrap:nowrap;overflow:hidden}
 .f{position:relative;display:inline-grid;place-items:center;width:1.05em;height:1.5em;background:var(--tile);color:var(--tink);border-radius:3px;font:700 1.05rem/1 "JetBrains Mono",monospace;flex-shrink:0;overflow:hidden}
@@ -56,38 +65,55 @@ button:focus-visible,a:focus-visible,.row:focus-visible{outline:2px solid var(--
 .f.flip{animation:flip .09s linear}
 @keyframes flip{0%{transform:scaleY(1)}50%{transform:scaleY(.15);background:var(--tile2)}100%{transform:scaleY(1)}}
 .f.sp{background:color-mix(in srgb,var(--tile) 50%,transparent)}
-.st .f{color:var(--green)}
+.st .f{color:var(--arc)}
+.st.new .f{color:var(--green)}
+.st small{display:none;color:var(--ink2);font-size:.85rem}
 .st.amber .f{color:var(--amber)}
-.st.arc .f{color:var(--arc)}
 .nm .f{font-size:1rem}
-.chev{display:none;justify-self:end;width:1.6rem;height:1.6rem;color:var(--ink2);transition:transform .3s}
-.item.open .chev{transform:rotate(180deg)}
+.more{border:0;background:none;width:2.75rem;min-height:2.75rem;align-self:stretch;display:grid;place-items:center;cursor:pointer;border-radius:14px;color:var(--ink2)}
+.more:hover{background:color-mix(in srgb,var(--arc) 12%,transparent);color:var(--arc)}
+.more svg{width:1.5rem;height:1.5rem;transition:transform .3s}
+.item.open .more svg{transform:rotate(180deg)}
+.jet{position:absolute;left:0;top:0;bottom:0;width:100%;pointer-events:none;visibility:hidden;color:var(--arc)}
+.jet::before{content:"";position:absolute;right:calc(100% - 4px);top:50%;width:45%;height:2px;background:linear-gradient(90deg,transparent,currentColor)}
+.jet svg{position:absolute;left:0;top:50%;width:2rem;height:2rem;margin-top:-1rem}
+.item.off .jet{visibility:visible;animation:jet .45s cubic-bezier(.5,0,.8,.6) both}
+@keyframes jet{from{transform:translateX(-2rem)}to{transform:translateX(102%)}}
 .gate{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .det{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s ease}
 .item.open .det{grid-template-rows:1fr}
 .det>div{overflow:hidden}
-.det .in{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px 24px;padding:4px 12px 16px calc(7.6em + 22px);align-items:start}
+.det .in{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px 24px;padding:4px 12px 16px calc(7.6rem + 22px);align-items:start}
 .det h2{font:700 1.5rem/1.1 "Barlow Condensed",sans-serif;margin:0 0 4px}
 .det p{margin:0}
 .det .sub{color:var(--ink2);margin-bottom:6px}
 .facts{display:grid;gap:6px}
 .facts div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding-bottom:4px;font-size:.95rem}
 .facts b{color:var(--ink2);font-weight:600}
+.facts .chg{display:block}.facts .chg b{display:block}
 .go{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 20px;border-radius:999px;background:var(--arc);color:light-dark(#fff,#170d1e);font-weight:700;text-decoration:none;margin-top:12px;transition:transform .2s}
 .go:hover{transform:translateX(3px)}
 .foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;margin-top:16px;color:var(--ink2);font-size:.9rem}
 .ghost{border:1px solid var(--line);background:var(--board);border-radius:999px;min-height:42px;padding:0 16px;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:8px}
 .ghost svg{width:1rem;height:1rem}
-@media(max-width:820px){
+@container (max-width:59rem){
+ .kd{display:none}
+ .row{grid-template-columns:7.6rem minmax(0,1fr) 3.8rem 11.4rem}
+ .cols{grid-template-columns:7.6rem minmax(0,1fr) 3.8rem 11.4rem}
+}
+@container (max-width:46rem){
  .cols{display:none}
- .clock{text-align:left}
- .row{grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"fl gt . chev" "nm nm nm nm" "st st st st";gap:8px 10px}
- .row .fl{grid-area:fl}.row .nm{grid-area:nm}.row .gt{grid-area:gt}.row .st{grid-area:st}.row .chev{grid-area:chev;display:block}.row .kd{display:none}
+ .line{grid-template-columns:minmax(0,1fr)}
+ .more{position:absolute;top:0;right:0;width:2.75rem;height:2.75rem;min-height:0}
+ .row{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"fl gt" "nm nm" "st st";gap:8px 10px}
+ .row .fl{grid-area:fl}.row .nm{grid-area:nm}.row .gt{grid-area:gt}.row .st{grid-area:st;display:flex;align-items:center;gap:8px}
+ .st small{display:inline;order:1}
  .det .in{grid-template-columns:1fr;padding:4px 12px 16px}
  .f{width:1em;height:1.45em;font-size:.85rem}
  .nm .f{font-size:.85rem}
 }
-.calm .f.flip{animation:none}.calm .det,.calm .chev,.calm .item{transition:none}
+@container (max-width:30rem){.clock{text-align:left}}
+.calm .f.flip{animation:none}.calm .det,.calm .more svg,.calm .item{transition:none}
 </style>
 </head>
 <body>
@@ -105,23 +131,23 @@ button:focus-visible,a:focus-visible,.row:focus-visible{outline:2px solid var(--
    <div class="dep"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2.5 19h19v2h-19zM22.07 9.64c-.21-.8-1.04-1.28-1.84-1.06L14.92 10l-6.9-6.43-1.93.51 4.14 7.17-4.97 1.33-1.97-1.54-1.45.39 2.59 4.49 16.57-4.43c.81-.23 1.28-1.05 1.07-1.85z"/></svg><div><b>Now Boarding</b><small>Singapore Changi · SIN</small></div></div>
    <div class="clock"><div class="t" id="clk">--:--:--</div><small id="dte">Singapore time</small></div>
   </div>
-  <div class="cols" aria-hidden="true"><span>Flight</span><span>Destination</span><span>Kind</span><span>Gate</span><span>Status</span></div>
+  <div class="cols" aria-hidden="true"><span>Flight</span><span>Destination</span><span class="kd">Kind</span><span>Gate</span><span>Updated</span></div>
   <div class="rows" id="rows"></div>
-  <div class="foot"><span>Tap a flight for details. Each one departs to its website.</span><button type="button" class="ghost" id="replay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Replay board</button></div>
+  <div class="foot"><span>Tap a flight to open it, or its arrow for details.<br><span id="src"></span></span><button type="button" class="ghost" id="replay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Replay board</button></div>
  </section>
 </div>
 <script>
 {
 const APPS=[
- {id:'routes',code:'CR',fl:'CR 001',name:'Changi Routes',tag:'Route map',gate:'A1',sub:'9 countries · 141 cities',st:['BOARDING','ON TIME'],
+ {id:'routes',code:'CR',fl:'CR 001',name:'Changi Routes',tag:'Route map',gate:'A1',sub:'9 countries · 141 cities',repo:'changi-routes',base:{u:'2026-12-13T09:22:36Z',h:'2026-12-08T09:40:24Z',m:"China Dec 2026: 38 cities, 20 airlines"},
   what:'Every direct flight from Changi to nine countries in Asia, with an Overview of key numbers, news, visitors to Singapore and travel rules.',upd:'Timetables monthly',upd2:'News daily',web:'https://eadgpt.github.io/changi-routes/'},
- {id:'pulse',code:'RP',fl:'RP 027',name:'Route Pulse',tag:'Traffic',gate:'A2',sub:'Traffic, PLF and targets',st:['ON TIME','GATE OPEN'],
+ {id:'pulse',full:'Changi Route Pulse',code:'RP',fl:'RP 027',name:'Route Pulse',tag:'Traffic',gate:'A2',sub:'Traffic, PLF and targets',repo:'changi-route-pulse',base:{u:'2026-12-08T03:17:38Z',h:'2026-12-08T03:17:38Z',m:"v27: running total vs target path chart"},
   what:'Passenger traffic, load factor, seats and the FY26/27 target tracker, built from the monthly spreadsheet you open in it.',upd:'Your monthly file',upd2:'Stays in your browser',web:'https://eadgpt.github.io/changi-route-pulse/'},
- {id:'ota',code:'OA',fl:'OA 310',name:'OTA Atlas',tag:'Study',gate:'B4',sub:'Travel agents across Asia',st:['GATE OPEN','ON TIME'],
+ {id:'ota',code:'OA',fl:'OA 310',name:'OTA Atlas',tag:'Study',gate:'B4',sub:'Travel agents across Asia',repo:'ota-atlas',base:{u:'2026-12-08T09:40:49Z',h:'2026-12-08T09:40:49Z',m:"Use one consistent OTA list in every section"},
   what:'Online travel agents market by market: who leads, what each one does best, and the app features worth knowing.',upd:'Reference study',upd2:'Updated by hand',web:'https://eadgpt.github.io/ota-atlas/'},
- {id:'china',code:'CM',fl:'CM 336',name:'China Map',tag:'Quiz',gate:'C7',sub:'Provinces and 336 cities',st:['ON TIME','BOARDING'],
+ {id:'china',full:'China Map Trainer',code:'CM',fl:'CM 336',name:'China Map',tag:'Quiz',gate:'C7',sub:'Provinces and 336 cities',repo:'china-map',base:{u:'2026-12-07T10:14:58Z',h:'2026-12-07T10:14:58Z',m:"Changi grey and purple colour theme"},
   what:'Learn China’s provinces and cities by exploring, training and placing them, plus the 36 cities Changi flies to and their airlines.',upd:'Fixed map data',upd2:'Scores on your device',web:'https://eadgpt.github.io/china-map/'},
- {id:'mandarin',code:'MT',fl:'MT 130',name:'Mandarin Talk',tag:'Language',gate:'D2',sub:'1,300+ phrases',st:['ON TIME','GATE OPEN'],
+ {id:'mandarin',code:'MT',fl:'MT 130',name:'Mandarin Talk',tag:'Language',gate:'D2',sub:'1,300+ phrases',repo:'MandarinTalk',base:{u:'2026-12-07T09:51:06Z',h:'2026-12-07T09:51:06Z',m:"Changi grey and purple colour theme"},
   what:'Practical Mandarin for aviation, business and travel: English, 中文 and pinyin side by side, with audio and flashcards.',upd:'New modules as added',upd2:'Works offline',web:'https://eadgpt.github.io/MandarinTalk/'}];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -148,41 +174,76 @@ tickClock();setInterval(tickClock,1000);
 const CH=' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 const W={fl:6,nm:13,kd:9,gt:2,st:9};
 const cells=(w,cls)=>`<span class="flaps ${cls||''}">${'<span class="f sp"> </span>'.repeat(w)}</span>`;
-function flipTo(box,text,delay){
-  const fs=[...box.querySelectorAll('.f')],t=text.toUpperCase().padEnd(fs.length).slice(0,fs.length);
+function flipTo(box,text,delay,quick){
+  const fs=[...box.querySelectorAll('.f')],t=text.toUpperCase().padEnd(fs.length).slice(0,fs.length),k=box._k=(box._k||0)+1;
   fs.forEach((f,i)=>{const target=t[i];
     if(calm()){f.textContent=target;f.classList.toggle('sp',target===' ');return;}
-    let steps=target===' '?2:4+Math.floor(Math.random()*7),n=0;
-    setTimeout(function go(){n++;const last=n>=steps;f.textContent=last?target:CH[1+Math.floor(Math.random()*(CH.length-1))];
+    let steps=quick||target===' '?2:4+Math.floor(Math.random()*7),n=0;
+    setTimeout(function go(){if(box._k!==k)return;n++;const last=n>=steps;f.textContent=last?target:CH[1+Math.floor(Math.random()*(CH.length-1))];
       f.classList.toggle('sp',last&&target===' ');f.classList.remove('flip');void f.offsetWidth;f.classList.add('flip');
-      if(!last)setTimeout(go,70);},delay+i*35);});}
+      if(!last)setTimeout(go,quick?50:70);},delay+i*(quick?15:35));});}
+const JET='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" transform="rotate(90 12 12)"/></svg>';
 $('rows').innerHTML=APPS.map((a,i)=>`<div class="item" data-i="${i}">
-  <button type="button" class="row" aria-expanded="false" aria-controls="d${i}" aria-label="${esc(a.name)}, ${esc(a.tag)}, gate ${esc(a.gate)}">
-   <span class="fl">${cells(W.fl)}</span><span class="nm">${cells(W.nm)}</span><span class="kd">${cells(W.kd,'arc')}</span>
-   <span class="gt gate">${cells(W.gt)}</span><span class="st">${cells(W.st)}</span>
-   <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-  <div class="det" id="d${i}"><div><div class="in">
-   <div><h2>${esc(APPS[i].name==='Route Pulse'?'Changi Route Pulse':APPS[i].name==='China Map'?'China Map Trainer':a.name)}</h2><p class="sub">${esc(a.sub)}</p><p>${esc(a.what)}</p>
-    <a class="go" href="${esc(a.web)}" target="_blank" rel="noopener" tabindex="-1">Depart to website <span aria-hidden="true">→</span></a></div>
-   <div class="facts"><div><b>Flight</b><span>${esc(a.fl)}</span></div><div><b>Kind</b><span>${esc(a.tag)}</span></div><div><b>Stays current</b><span>${esc(a.upd)}</span></div><div><b>Note</b><span>${esc(a.upd2)}</span></div></div>
+  <div class="line"><a class="row" href="${esc(a.web)}" target="_blank" rel="noopener">
+   <span class="fl" aria-hidden="true">${cells(W.fl)}</span><span class="nm" aria-hidden="true">${cells(W.nm)}</span><span class="kd" aria-hidden="true">${cells(W.kd)}</span>
+   <span class="gt gate" aria-hidden="true">${cells(W.gt)}</span><span class="st" aria-hidden="true"><small>Updated</small>${cells(W.st)}</span></a>
+   <button type="button" class="more" aria-expanded="false" aria-controls="d${i}" aria-label="Details for ${esc(a.full||a.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+   <span class="jet" aria-hidden="true">${JET}</span></div>
+  <div class="det" id="d${i}" inert><div><div class="in">
+   <div><h2>${esc(a.full||a.name)}</h2><p class="sub">${esc(a.sub)}</p><p>${esc(a.what)}</p>
+    <a class="go" href="${esc(a.web)}" target="_blank" rel="noopener">Depart to website <span aria-hidden="true">→</span></a></div>
+   <div class="facts"><div><b>Last updated</b><span class="lu"></span></div><div class="chg"><b>Latest change</b><span class="lc"></span></div><div><b>Stays current</b><span>${esc(a.upd)}</span></div><div><b>Note</b><span>${esc(a.upd2)}</span></div></div>
   </div></div></div></div>`).join('');
 const items=[...document.querySelectorAll('.item')];
-function stClass(box,s){box.classList.toggle('amber',s==='GATE OPEN');}
+// real update dates: GitHub's public commit list, kept for 30 minutes; saved dates if it can't be reached
+const SAVED='2026-12-13T10:00:00Z',AGE=30*60e3;
+let upd={t:0,d:{}};try{const c=JSON.parse(store.get('mc_upd','null'));if(c&&c.d)upd=c;}catch(e){}
+const info=a=>{const c=upd.d[a.id];return c&&c.u>=a.base.u?c:a.base;};
+const dayNo=d=>Date.parse(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Singapore',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(d)))/864e5;
+const ago=d=>dayNo(Date.now())-dayNo(d);
+const fmt=(d,o)=>new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Singapore',...o}).formatToParts(new Date(d)).reduce((m,p)=>(m[p.type]=p.value,m),{});
+const longDay=d=>{const p=fmt(d,{day:'numeric',month:'short',year:'numeric'});return `${p.day} ${p.month} ${p.year}`;};
+const when=d=>{const n=ago(d);if(n<=0)return'TODAY';if(n===1)return'YESTERDAY';const p=fmt(d,{day:'numeric',month:'short',year:'2-digit'});return n>300?`${p.month} 20${p.year}`:`${p.day} ${p.month}`;};
+const isNew=a=>ago(info(a).h)<7; // h = last change made by hand, so the daily news robot doesn't count
+function paintStatus(i,word,delay,quick){const st=items[i].querySelector('.st');st.classList.toggle('new',isNew(APPS[i]));st.classList.toggle('amber',word==='DEPARTED');
+  st.querySelector('small').style.visibility=word==='NEW'||word==='DEPARTED'?'hidden':'';flipTo(st.querySelector('.flaps'),word,delay,quick);}
+function facts(){items.forEach((it,i)=>{const a=APPS[i],n=info(a);it.querySelector('.lu').textContent=longDay(n.u);it.querySelector('.lc').textContent=`${n.m} (${longDay(n.h)})`;
+  it.querySelector('.row').setAttribute('aria-label',`Open ${a.full||a.name}, ${a.tag}, updated ${longDay(n.u)}${isNew(a)?', new this week':''}`);});
+  const live=Date.now()-upd.t<AGE,p=new Date(upd.t||SAVED);
+  $('src').textContent=live?`Update dates from GitHub, checked ${tf.format(p).slice(0,5)}.`:`Update dates as of ${longDay(p)}.`;}
+async function refresh(){if(Date.now()-upd.t<AGE)return;
+  const got=await Promise.all(APPS.map(async a=>{try{
+    const q=await fetch(`https://api.github.com/repos/eadgpt/${a.repo}/commits?per_page=60`);if(!q.ok)return false;
+    const l=await q.json(),hand=l.find(c=>!/\bbot\b/i.test(c.commit.author.name)),u=l[0].commit.committer.date;
+    const h=hand?hand.commit.committer.date:info(a).h;let m=hand?hand.commit.message.split('\n')[0]:info(a).m;if(m.length>90)m=m.slice(0,88).trim()+'…';
+    const was=info(a);upd.d[a.id]={u,h,m};return was.u!==u||was.h!==h?'changed':true;}catch(e){return false;}}));
+  if(got.every(Boolean))upd.t=Date.now();
+  store.set('mc_upd',JSON.stringify(upd));facts();
+  got.forEach((g,i)=>{if(g==='changed'&&!items[i]._go)paintStatus(i,when(info(APPS[i]).u),0);});}
 function play(){items.forEach((it,i)=>{const a=APPS[i],d=i*260;
   flipTo(it.querySelector('.fl .flaps'),a.fl,d);flipTo(it.querySelector('.nm .flaps'),a.name,d+120);
   flipTo(it.querySelector('.kd .flaps'),a.tag,d+260);flipTo(it.querySelector('.gt .flaps'),a.gate,d+340);
-  const sb=it.querySelector('.st .flaps');it._s=0;stClass(it.querySelector('.st'),a.st[0]);flipTo(sb,a.st[0],d+420);});}
-play();
+  it._s=0;paintStatus(i,when(info(a).u),d+420);});}
+facts();play();refresh();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){facts();refresh();}});
 $('replay').onclick=play;
-// status keeps changing, one row at a time
-let ri=0;setInterval(()=>{if(calm())return;const it=items[ri%items.length],a=APPS[ri%items.length];ri++;
-  it._s=(it._s+1)%a.st.length;stClass(it.querySelector('.st'),a.st[it._s]);flipTo(it.querySelector('.st .flaps'),a.st[it._s],0);},2600);
-// expand
-items.forEach(it=>{const b=it.querySelector('.row');b.addEventListener('click',()=>{const open=!it.classList.contains('open');
-  items.forEach(o=>{o.classList.remove('open');o.querySelector('.row').setAttribute('aria-expanded','false');o.querySelector('.go').tabIndex=-1;});
-  if(open){it.classList.add('open');b.setAttribute('aria-expanded','true');it.querySelector('.go').tabIndex=0;store.set('mc_pick',APPS[+it.dataset.i].id);}});});
-const last=APPS.findIndex(a=>a.id===store.get('mc_pick',''));
-if(last>=0)setTimeout(()=>items[last].querySelector('.row').click(),calm()?0:1800);
+// apps changed by hand this week swap between their date and NEW, one row at a time
+let ri=0;setInterval(()=>{if(calm()||document.hidden)return;const fresh=APPS.map((a,i)=>i).filter(i=>isNew(APPS[i]));if(!fresh.length)return;
+  const i=fresh[ri++%fresh.length],it=items[i];if(it._go)return;it._s=1-(it._s||0);paintStatus(i,it._s?'NEW':when(info(APPS[i]).u),0);},2600);
+// arrow opens the details
+items.forEach(it=>it.querySelector('.more').addEventListener('click',()=>{const open=!it.classList.contains('open');
+  items.forEach(o=>{const on=o===it&&open;o.classList.toggle('open',on);o.querySelector('.more').setAttribute('aria-expanded',String(on));o.querySelector('.det').inert=!on;});}));
+// takeoff: plane crosses the row, then the app opens
+const framed=window.self!==window.top,solo=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+items.forEach((it,i)=>it.querySelectorAll('.row,.go').forEach(l=>l.addEventListener('click',e=>{
+  if(calm()||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  if(it._go){e.preventDefault();return;}
+  it._go=true;it.classList.add('off');paintStatus(i,'DEPARTED',0,true);
+  setTimeout(()=>{it._go=false;it._s=0;it.classList.remove('off');paintStatus(i,when(info(APPS[i]).u),0);},1800);
+  if(framed)return; // inside Claude the link opens by itself
+  e.preventDefault();
+  setTimeout(()=>{if(solo){location.assign(l.href);return;}const w=window.open(l.href,'_blank');if(w)w.opener=null;else location.assign(l.href);},430);})));
+if(!framed&&'serviceWorker'in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
 </body>
